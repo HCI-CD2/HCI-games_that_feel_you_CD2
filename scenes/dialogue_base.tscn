@@ -146,6 +146,17 @@ offset_right = 1180.0
 offset_bottom = 200.0
 theme_override_constants/separation = 6
 
+[node name="NameTag" type="PanelContainer" parent="UI/Bubble"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"NameTag"
+
+[node name="Label" type="Label" parent="UI/Bubble/NameTag"]
+layout_mode = 2
+theme_type_variation = &"MonitorCaption"
+text = "NAME"
+
 [node name="Dialogue" type="PanelContainer" parent="UI/Bubble"]
 layout_mode = 2
 theme_type_variation = &"SpeechBox"

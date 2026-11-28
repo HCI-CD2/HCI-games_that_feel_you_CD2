@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=14 format=3]
+[gd_resource type="Theme" load_steps=15 format=3]
 
 [ext_resource type="FontFile" path="res://fonts/ChakraPetch-Bold.ttf" id="1_chakra"]
 [ext_resource type="FontFile" path="res://fonts/ChakraPetch-BoldItalic.ttf" id="2_chakra_i"]
@@ -59,6 +59,13 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.93, 0.9, 0.8, 0.85)
+
+[sub_resource type="StyleBoxFlat" id="SBF_nametag"]
+content_margin_left = 12.0
+content_margin_top = 5.0
+content_margin_right = 12.0
+content_margin_bottom = 5.0
+bg_color = Color(0, 0, 0, 1)
 
 [sub_resource type="StyleBoxFlat" id="SBF_mbtn_normal"]
 content_margin_left = 8.0
@@ -138,6 +145,8 @@ MonitorPanel/styles/panel = SubResource("SBF_monitor")
 MonitorValue/base_type = &"Label"
 MonitorValue/colors/font_color = Color(1, 1, 1, 1)
 MonitorValue/font_sizes/font_size = 20
+NameTag/base_type = &"PanelContainer"
+NameTag/styles/panel = SubResource("SBF_nametag")
 RichTextLabel/colors/default_color = Color(1, 1, 1, 1)
 RichTextLabel/colors/font_outline_color = Color(0.85, 1, 0.92, 0.16)
 RichTextLabel/constants/outline_size = 4

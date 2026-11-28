@@ -18,6 +18,8 @@ const CHOICE_KEYS: Array[int] = [KEY_1, KEY_2, KEY_3, KEY_4]
 @onready var background: TextureRect = $World/Background
 @onready var postfx: ColorRect = $FX/PostFX
 @onready var bubble: VBoxContainer = $UI/Bubble
+@onready var name_tag: PanelContainer = $UI/Bubble/NameTag
+@onready var name_label: Label = $UI/Bubble/NameTag/Label
 @onready var text_label: RichTextLabel = $UI/Bubble/Dialogue/Margin/Text
 @onready var choices_box: VBoxContainer = $UI/Bubble/Choices
 @onready var hint: HBoxContainer = $UI/Hint
@@ -37,6 +39,7 @@ const CHOICE_KEYS: Array[int] = [KEY_1, KEY_2, KEY_3, KEY_4]
 const FADE_IN := 0.45
 const FADE_OUT := 0.35
 const POP_IN := 0.16
+const BG_FADE := 0.35
 
 var queue: Array = []   # list of {"who": String, "text": String}
 var step: int = 0
@@ -48,6 +51,7 @@ var _tween: Tween
 var _pop_tween: Tween
 var _choice_buttons: Array[Button] = []
 var _leaving := false
+var _fade_tween: Tween
 
 
 func _ready() -> void:
@@ -126,11 +130,42 @@ func show_line() -> void:
 		return
 	var l: Dictionary = queue[step]
 	clear_choices()
+	# Optional extras a line may carry: "bg" swaps the picture (with "fade" it comes up
+	# from black, for a new place or time), and "name" shows who is speaking.
+	if l.has("bg"):
+		set_background(str(l["bg"]), bool(l.get("fade", false)))
+	_set_name_tag(str(l.get("name", "")))
 	_type(str(l.get("text", "")))
 	hint.visible = not locked
 	_on_line_shown()
 	_relayout()
 	_pop_in()
+
+
+## Swaps the background picture. Normally the old picture fades out over the new one.
+## With from_black the screen cuts to black and fades in again.
+func set_background(path: String, from_black: bool = false) -> void:
+	var picture: Texture2D = load(path)
+	if picture == null:
+		push_warning("Missing background: " + path)
+		return
+	if from_black:
+		background.texture = picture
+		_fade_in()
+		return
+	# Leave a copy of the old picture on top of the new one and fade the copy away.
+	var old := background.duplicate() as TextureRect
+	background.get_parent().add_child(old)
+	background.texture = picture
+	var t := create_tween()
+	t.tween_property(old, "modulate:a", 0.0, BG_FADE)
+	t.tween_callback(old.queue_free)
+
+
+## The small plate above the speech box that says who is speaking. "" hides it.
+func _set_name_tag(who: String) -> void:
+	name_tag.visible = who != ""
+	name_label.text = who.to_upper()
 
 
 ## Marks a dead end: hides the continue hint and ignores further input.
@@ -263,9 +298,11 @@ func go_to(scene_path: String) -> void:
 
 
 func _fade_in() -> void:
+	if _fade_tween:
+		_fade_tween.kill()
 	fade.modulate.a = 1.0
-	var t := create_tween()
-	t.tween_property(fade, "modulate:a", 0.0, FADE_IN)
+	_fade_tween = create_tween()
+	_fade_tween.tween_property(fade, "modulate:a", 0.0, FADE_IN)
 
 
 ## New line: the box drops in from a few pixels above while fading up.
