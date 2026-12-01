@@ -17,11 +17,10 @@ signal label_changed(new_label: String)
 ## Sent when what the monitor shows has changed: the reading, the condition or the switch.
 signal changed
 
-const LABELS = ["calm", "tense", "smiling", "looked_away"]
-# webcam/emotion.js still sends the first set of labels. Until it sends the ones above,
-# its three stressed labels all count as tense.
-const OLD_LABELS = {"nervous": "tense", "afraid": "tense", "angry": "tense"}
-const MANUAL_KEYS = {KEY_Z: "calm", KEY_X: "tense", KEY_C: "smiling", KEY_V: "looked_away"}
+# The four labels webcam/emotion.js can tell apart, and the ones the questionnaire asks about.
+# Smiling and looked away come later, once the camera script can detect them.
+const LABELS = ["calm", "nervous", "afraid", "angry"]
+const MANUAL_KEYS = {KEY_Z: "calm", KEY_X: "nervous", KEY_C: "afraid", KEY_V: "angry"}
 const CONDITIONS = ["A", "B", "C"]
 const POLL_SECONDS = 0.1  # read from the browser 10 times a second; the label changes slower than that
 
@@ -190,13 +189,13 @@ func _read_from_browser() -> void:
 	status = reading.get("status", "unknown")
 	face_found = reading.get("faceFound", false)
 	calibrating = reading.get("calibrating", false)
-	if reading.get("label") != null:
-		var new_label: String = reading["label"]
-		_set_label(OLD_LABELS.get(new_label, new_label), reading.get("confidence", 0.0))
+	# Take the label only if it is one the game knows; otherwise keep the last one.
+	if reading.get("label") in LABELS:
+		_set_label(reading["label"], reading.get("confidence", 0.0))
 	_refresh_display()
 
 
-## Z, X, C, V choose calm, tense, smiling, looked away when there is no webcam.
+## Z, X, C, V choose calm, nervous, afraid, angry when there is no webcam.
 ## In debug builds M steps to the next condition.
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey

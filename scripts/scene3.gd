@@ -19,7 +19,10 @@ const FACE_MIN_SECONDS := 1.0
 const MOOD_LINES := {
 	"": "You've gone quiet. Let's return to the question.",
 	"calm": "You're keeping remarkably calm. Is that because you have nothing to hide?",
-	"tense": "Those clenched features. Something about that question seems to have unsettled you.",
+	"nervous": "Those clenched features. Something about that question seems to have unsettled you.",
+	"afraid": "Your eyes went wide just then. What about that question frightens you?",
+	"angry": "A scowl. At an officer? Careful. That could be read as hostility.",
+	# Not used yet: the camera script cannot detect these two. Kept for when it can.
 	"smiling": "A smile. In this building? Careful. People might misunderstand.",
 	"looked_away": "Look at me when I'm asking you a question. What are you avoiding?",
 }
