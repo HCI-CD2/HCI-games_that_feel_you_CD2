@@ -1,8 +1,8 @@
 extends Node
 ## Autoload: holds the latest webcam reading so any scene can use it, e.g. FaceData.label.
 ## In the browser it reads window.faceReading, which webcam/game_bridge.js keeps updated.
-## Anywhere else (e.g. running from the editor) there is no webcam, so the keys Z, X, C, V set the
-## label by hand. (1-4 are taken: they pick the answers.)
+## Anywhere else (e.g. running from the editor) there is no webcam, so the keys Z, X, C, V, B, N set
+## the label by hand. (1-4 are taken: they pick the answers.)
 ##
 ## Study conditions (see the wiki):
 ##   A = buttons only: the face is ignored.
@@ -17,10 +17,12 @@ signal label_changed(new_label: String)
 ## Sent when what the monitor shows has changed: the reading, the condition or the switch.
 signal changed
 
-# The four labels webcam/emotion.js can tell apart, and the ones the questionnaire asks about.
-# Smiling and looked away come later, once the camera script can detect them.
-const LABELS = ["calm", "nervous", "afraid", "angry"]
-const MANUAL_KEYS = {KEY_Z: "calm", KEY_X: "nervous", KEY_C: "afraid", KEY_V: "angry"}
+# The labels webcam/emotion.js can tell apart. The questionnaire asks about the first four;
+# sad and smiling were added in December after play-testing. Looked away comes later.
+const LABELS = ["calm", "nervous", "afraid", "angry", "sad", "smiling"]
+const MANUAL_KEYS = {
+	KEY_Z: "calm", KEY_X: "nervous", KEY_C: "afraid", KEY_V: "angry", KEY_B: "sad", KEY_N: "smiling",
+}
 const CONDITIONS = ["A", "B", "C"]
 const POLL_SECONDS = 0.1  # read from the browser 10 times a second; the label changes slower than that
 
@@ -52,7 +54,7 @@ var _window_corrected := false  # set by "That's wrong": ignore the face until t
 func _ready() -> void:
 	_read_condition()
 	if not _is_web:
-		status = "manual: keys Z X C V"
+		status = "manual: keys Z X C V B N"
 	if OS.is_debug_build():
 		_create_debug_label()
 	_refresh_display()
@@ -195,7 +197,7 @@ func _read_from_browser() -> void:
 	_refresh_display()
 
 
-## Z, X, C, V choose calm, nervous, afraid, angry when there is no webcam.
+## Z, X, C, V, B, N choose calm, nervous, afraid, angry, sad, smiling when there is no webcam.
 ## In debug builds M steps to the next condition.
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey

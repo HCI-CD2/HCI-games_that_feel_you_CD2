@@ -1,26 +1,40 @@
-// Turns Face Landmarker's 52 movement scores into one label: calm, nervous, afraid or angry.
+// Turns Face Landmarker's 52 movement scores into one label:
+// calm, nervous, afraid, angry, sad or smiling.
 // No camera or page code lives here, so the same logic can be reused inside the game.
+// Tests: webcam/emotion.test.mjs (run with: node --test webcam/emotion.test.mjs)
 
-// Which movements count as evidence for each label, and how much each one counts.
+// The movements ("cues") that count as evidence for each label, and how much each counts.
 // Based on the facial movements psychologists associate with each emotion.
+// A cue names one or two blendshapes; with two (left and right) their average is used.
 // Calm has no list: it is what's left when nothing else is strong enough.
 const SIGNALS = {
-  nervous: {
-    mouthPressLeft: 1, mouthPressRight: 1,   // lips pressed together
-    mouthRollLower: 1, mouthRollUpper: 0.5,  // lips pulled in
-    browInnerUp: 0.5,                        // slight worried brow
-  },
-  afraid: {
-    browInnerUp: 1,                          // inner brows pulled up
-    eyeWideLeft: 1, eyeWideRight: 1,         // eyes opened wide
-    mouthStretchLeft: 0.5, mouthStretchRight: 0.5,
-  },
-  angry: {
-    browDownLeft: 1, browDownRight: 1,       // brows pulled down
-    eyeSquintLeft: 0.5, eyeSquintRight: 0.5,
-    noseSneerLeft: 0.5, noseSneerRight: 0.5,
-  },
+  nervous: [
+    { names: ["mouthPressLeft", "mouthPressRight"], weight: 1 },   // lips pressed together
+    { names: ["mouthRollLower", "mouthRollUpper"], weight: 0.8 },  // lips pulled in
+  ],
+  afraid: [
+    { names: ["eyeWideLeft", "eyeWideRight"], weight: 1 },         // eyes opened wide
+    { names: ["browInnerUp"], weight: 0.7 },                       // inner brows pulled up
+    { names: ["mouthStretchLeft", "mouthStretchRight"], weight: 0.7 },
+  ],
+  angry: [
+    { names: ["browDownLeft", "browDownRight"], weight: 1 },       // brows pulled down
+    { names: ["noseSneerLeft", "noseSneerRight"], weight: 0.8 },   // nose wrinkled
+    { names: ["eyeSquintLeft", "eyeSquintRight"], weight: 0.4 },   // eyes narrowed (smiles do this too)
+  ],
+  sad: [
+    { names: ["mouthFrownLeft", "mouthFrownRight"], weight: 1 },   // mouth corners pulled down
+    { names: ["browInnerUp"], weight: 0.5 },                       // worried brow
+  ],
+  smiling: [
+    { names: ["mouthSmileLeft", "mouthSmileRight"], weight: 1 },   // mouth corners pulled up
+    { names: ["cheekSquintLeft", "cheekSquintRight"], weight: 0.5 }, // cheeks raised
+  ],
 };
+
+// How much the second-strongest cue adds on top of the strongest one.
+// One clear movement is enough for a label; a second one that agrees makes it stronger.
+const SUPPORT_SHARE = 0.5;
 
 // Starting values to tune by testing on real faces.
 const CALIBRATION_MS = 3000; // how long to record the player's relaxed face
@@ -35,7 +49,7 @@ export function createEmotionReader() {
   let baselineFrames = 0;
   let calibrationStart = null;
   let lastTime = null;
-  let smoothed = { nervous: 0, afraid: 0, angry: 0 };
+  let smoothed = noEvidence();
 
   // MediaPipe gives a list of {categoryName, score}. A lookup by name is easier to use.
   function toScoreMap(categories) {
@@ -67,16 +81,24 @@ export function createEmotionReader() {
     return progress;
   }
 
-  // Weighted average of how far each listed movement has risen above the relaxed face.
-  // Movements below the baseline count as 0, not negative.
-  function evidenceFor(weights, scores) {
-    let total = 0;
-    let weightSum = 0;
-    for (const [name, weight] of Object.entries(weights)) {
-      total += weight * Math.max(0, (scores[name] ?? 0) - (baseline[name] ?? 0));
-      weightSum += weight;
+  // How far one cue has risen above the relaxed face: the average over its blendshapes.
+  // Below the relaxed face counts as 0, not negative.
+  function cueRise(names, scores) {
+    let rise = 0;
+    for (const name of names) {
+      rise += (scores[name] ?? 0) - (baseline[name] ?? 0);
     }
-    return total / weightSum;
+    return Math.max(0, rise / names.length);
+  }
+
+  // Evidence for one label: its strongest cue, plus SUPPORT_SHARE of the second strongest.
+  // (An average of all cues was used before. It hid a single strong movement, such as
+  // wide eyes alone, behind the parts of the face that did not move.)
+  function evidenceFor(cues, scores) {
+    const values = cues
+      .map(({ names, weight }) => weight * cueRise(names, scores))
+      .sort((a, b) => b - a);
+    return values[0] + SUPPORT_SHARE * (values[1] ?? 0);
   }
 
   // Call once per analysed frame. Returns the current reading.
@@ -92,8 +114,8 @@ export function createEmotionReader() {
     const blend = 1 - Math.exp(-(timeMs - lastTime) / SMOOTHING_MS);
     lastTime = timeMs;
 
-    for (const [label, weights] of Object.entries(SIGNALS)) {
-      smoothed[label] += blend * (evidenceFor(weights, scores) - smoothed[label]);
+    for (const [label, cues] of Object.entries(SIGNALS)) {
+      smoothed[label] += blend * (evidenceFor(cues, scores) - smoothed[label]);
     }
 
     return { calibrating: false, ...pickLabel(smoothed), evidence: { ...smoothed } };
@@ -105,10 +127,15 @@ export function createEmotionReader() {
     baselineSums = {};
     baselineFrames = 0;
     calibrationStart = null;
-    smoothed = { nervous: 0, afraid: 0, angry: 0 };
+    smoothed = noEvidence();
   }
 
   return { update, recalibrate };
+}
+
+// Evidence of 0 for every label, e.g. { nervous: 0, afraid: 0, ... }.
+function noEvidence() {
+  return Object.fromEntries(Object.keys(SIGNALS).map((label) => [label, 0]));
 }
 
 // Chooses the label with the most evidence, or calm if none passes the threshold.

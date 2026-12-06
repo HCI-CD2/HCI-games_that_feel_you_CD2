@@ -22,8 +22,9 @@ const MOOD_LINES := {
 	"nervous": "Those clenched features. Something about that question seems to have unsettled you.",
 	"afraid": "Your eyes went wide just then. What about that question frightens you?",
 	"angry": "A scowl. At an officer? Careful. That could be read as hostility.",
-	# Not used yet: the camera script cannot detect these two. Kept for when it can.
+	"sad": "The corners of your mouth went down. Grief? For whom?",
 	"smiling": "A smile. In this building? Careful. People might misunderstand.",
+	# Not used yet: the camera script cannot detect this one. Kept for when it can.
 	"looked_away": "Look at me when I'm asking you a question. What are you avoiding?",
 }
 
