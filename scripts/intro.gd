@@ -159,6 +159,7 @@ var after_choice := [
 
 
 func _setup() -> void:
+	FaceData.camera_announced = false  # a new playthrough: the camera hasn't been mentioned yet
 	Sound.play_music("drone")  # low city drone for the opening
 	get_viewport().size_changed.connect(_place_text_box)
 	set_queue(to_lines(before_choice))

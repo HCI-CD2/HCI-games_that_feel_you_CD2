@@ -52,6 +52,7 @@ var _pop_tween: Tween
 var _choice_buttons: Array[Button] = []
 var _leaving := false
 var _fade_tween: Tween
+var _camera_light: Label
 
 
 func _ready() -> void:
@@ -64,6 +65,9 @@ func _ready() -> void:
 	off_button.pressed.connect(_toggle_sensing)
 	FaceData.changed.connect(refresh_sensing)
 	refresh_sensing()
+	_make_camera_light()
+	FaceData.changed.connect(_refresh_camera_light)
+	_refresh_camera_light()
 	_fade_in()
 	call_deferred("_start_drift")
 	_setup()
@@ -278,6 +282,33 @@ func refresh_sensing() -> void:
 	off_button.text = "SWITCH OFF" if FaceData.sensing_on else "SWITCH ON"
 	# Let the panel grow or shrink to fit what is showing.
 	monitor.set_deferred("size", Vector2(monitor.size.x, 0))
+
+
+## Turns on the "camera on" light, for this scene and every scene after it.
+func show_camera_light() -> void:
+	FaceData.camera_announced = true
+	_refresh_camera_light()
+
+
+## A small blinking red "CAMERA ON" at the top centre of the screen.
+func _make_camera_light() -> void:
+	_camera_light = Label.new()
+	_camera_light.text = "● CAMERA ON"
+	_camera_light.add_theme_color_override("font_color", Color(0.9, 0.15, 0.12))
+	_camera_light.add_theme_font_size_override("font_size", 14)
+	_camera_light.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 14)
+	_camera_light.grow_horizontal = Control.GROW_DIRECTION_BOTH  # stay centred as the text grows
+	$UI.add_child(_camera_light)
+	# Blink: fade out and back in, forever (set_loops() with no number never stops).
+	var t := create_tween().set_loops()
+	t.tween_property(_camera_light, "modulate:a", 0.25, 0.8)
+	t.tween_property(_camera_light, "modulate:a", 1.0, 0.8)
+
+
+## Shows the light only once it was announced, and only while the face is really used:
+## in condition A, or after "Switch off", it would not be true.
+func _refresh_camera_light() -> void:
+	_camera_light.visible = FaceData.camera_announced and FaceData.uses_face()
 
 
 ## "Switch off" and "Switch on": the player's own switch for the face reading.

@@ -28,6 +28,9 @@ const POLL_SECONDS = 0.1  # read from the browser 10 times a second; the label c
 
 var condition := "B"
 var sensing_on := true  # condition C's "Switch off" sets this to false
+## True once the detective has said openly that the game reads the face (scene 4).
+## From then on every scene shows the "camera on" light. The opening sets it back to false.
+var camera_announced := false
 
 var label := "calm"
 var confidence := 0.0
