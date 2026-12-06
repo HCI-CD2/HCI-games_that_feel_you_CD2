@@ -10,6 +10,7 @@ const SCARY_FROM_STEP := 1
 
 
 func _setup() -> void:
+	Sound.play_music("hum")  # the interrogation room's lamp hum
 	# Same framing as scene 4: narrow box on the plain wall right of the door.
 	place_box(Vector2(900, 180), 348.0)
 	# The door scenes in the reference go pure green; so does the moment it turns on you.

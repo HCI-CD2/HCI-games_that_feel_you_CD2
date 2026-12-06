@@ -4,6 +4,7 @@ const NEXT_SCENE := "res://scenes/scene5.tscn"
 
 
 func _setup() -> void:
+	Sound.play_music("hum")  # the interrogation room's lamp hum
 	# The detective leans in at the centre and the door is centre-right; a narrower box
 	# sits on the plain wall right of the door, level with his face.
 	place_box(Vector2(900, 180), 348.0)

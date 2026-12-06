@@ -131,9 +131,16 @@ func show_line() -> void:
 	var l: Dictionary = queue[step]
 	clear_choices()
 	# Optional extras a line may carry: "bg" swaps the picture (with "fade" it comes up
-	# from black, for a new place or time), and "name" shows who is speaking.
+	# from black, for a new place or time), "name" shows who is speaking, "music" changes
+	# the background sound ("" for silence) and "sfx" plays a sound effect once.
 	if l.has("bg"):
 		set_background(str(l["bg"]), bool(l.get("fade", false)))
+	if l.has("music"):
+		Sound.play_music(str(l["music"]))
+	if l.has("sfx"):
+		Sound.play_sfx(str(l["sfx"]))
+	elif str(l.get("text", "")) != "":
+		Sound.play_sfx("tick")
 	_set_name_tag(str(l.get("name", "")))
 	_type(str(l.get("text", "")))
 	hint.visible = not locked
@@ -214,6 +221,7 @@ func show_choices(options: Array, on_pick: Callable) -> void:
 		b.text = str(o.get("text", ""))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_ALL
+		b.pressed.connect(Sound.play_sfx.bind("click"))
 		b.pressed.connect(on_pick.bind(o))
 		choices_box.add_child(b)
 		_add_badge(b, str(i + 1))

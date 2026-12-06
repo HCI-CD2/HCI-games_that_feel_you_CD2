@@ -122,6 +122,7 @@ var questions := [
 
 
 func _setup() -> void:
+	Sound.play_music("hum")  # the interrogation room's lamp hum
 	# The detective sits centre-left; the box sits to his right, below the monitor
 	# at its tallest (condition C), so the layout is the same in all three conditions.
 	place_box(Vector2(700, 168))
