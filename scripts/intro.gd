@@ -3,7 +3,8 @@ extends "res://scripts/dialogue_scene.gd"
 ## Text and pictures come from the story script "Script Begging.pdf" (eight scenes, 20 pictures).
 ##
 ## The story is written as "beats". One beat is one picture with the lines shown over it:
-##   "bg"     which picture, 1 to 20 (backgrounds/intro/intro01.webp ...)
+##   "bg"     which picture: a number, 1 to 20 (backgrounds/intro/intro01.webp ...), or the
+##            path of a picture added later, e.g. FIGHT
 ##   "fade"   true when a new scene starts: the picture comes up from black
 ##   "top"    true to put the text box at the top, when the picture's subject is at the bottom
 ##   "lines"  the lines. Plain text is the narrator. Text inside *stars* is the hero's
@@ -12,6 +13,8 @@ extends "res://scripts/dialogue_scene.gd"
 
 const NEXT_SCENE := "res://scenes/scene1.tscn"
 const PICTURE := "res://backgrounds/intro/intro%02d.webp"
+## The struggle on the landing, drawn after the first 20 pictures (December).
+const FIGHT := "res://backgrounds/intro/fight.webp"
 
 # The text box sits bottom-centre, like subtitles, so it stays clear of the pictures.
 const BOX_WIDTH := 760.0
@@ -126,6 +129,8 @@ var after_choice := [
 		"*When I came back, my door was wide open. And he was standing there, holding my puppy by the scruff like a piece of trash.*",
 		{"name": "You", "text": "Put him down. Now."},
 		{"name": "Neighbor", "text": "Or what? It's just a dog. I'm doing everyone a favor."},
+	]},
+	{"bg": FIGHT, "lines": [
 		"*I don't remember deciding to move. I just grabbed his arm. We struggled on the landing.*",
 		{"name": "You", "text": "Let him go!"},
 	]},
@@ -167,7 +172,11 @@ func to_lines(beats: Array) -> Array:
 	var pending_fade := false
 	for beat in beats:
 		if beat.has("bg"):
-			pending_bg = PICTURE % int(beat["bg"])
+			# A number picks one of the numbered pictures; text is already a full path.
+			if beat["bg"] is String:
+				pending_bg = beat["bg"]
+			else:
+				pending_bg = PICTURE % int(beat["bg"])
 			pending_fade = bool(beat.get("fade", false))
 		for entry in beat["lines"]:
 			var line := {}
