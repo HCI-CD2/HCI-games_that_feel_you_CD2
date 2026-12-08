@@ -13,19 +13,25 @@ const PIC := "res://backgrounds/station/%s.webp"
 const START_SCENE := "res://scenes/intro.tscn"
 
 ## Where the speech box goes on each picture (top-left corner in the 1280x720 layout),
-## chosen so it covers nothing important in that picture.
+## chosen so it covers nothing important in that picture. At the top centre it starts below
+## the "camera on" light.
 const BOX := {
-	"evidence": Vector2(780, 190), "shirt": Vector2(60, 40), "box": Vector2(400, 24),
+	"evidence": Vector2(780, 190), "shirt": Vector2(60, 40), "box": Vector2(400, 48),
 	"after_scare": Vector2(780, 190), "home_door": Vector2(40, 220),
 	"home_puppy": Vector2(40, 220), "bus": Vector2(40, 160), "stairs_alone": Vector2(40, 220),
 	"the_end": Vector2(400, 540),
 }
 
-## The script's ending rule: suspicion here starts at 0 and is the three answers' costs, plus
-## FACE_STRESS_COST if the face looked stressed while looking into the box. 0 to 2 gives the
-## good ending, 3 or 4 the bad one. (The teammate working on suspicion may change these.)
+## The ending rule. Suspicion here starts at CAUGHT_COST if the player was caught out in the
+## first interrogation (scene 3), otherwise at 0. To that are added the three answers' costs,
+## and FACE_STRESS_COST if the face looked stressed while looking into the box. Up to
+## GOOD_ENDING_MAX gives the good ending, more gives the bad one, so the limit is 2 in both
+## interrogations.
+## (The story script counted the station alone: 0 to 2 good, 3 or 4 bad. The writer left the
+## rule to us. Without CAUGHT_COST the first interrogation changed nothing in the ending.)
 const GOOD_ENDING_MAX := 2
 const FACE_STRESS_COST := 1
+const CAUGHT_COST := 1
 
 ## The face counts as stressed with the same rule as scene 3: tracked for at least
 ## FACE_MIN_SECONDS, and something other than calm for at least FACE_SHARE of that time.
@@ -48,7 +54,8 @@ var _on_pick: Callable
 
 
 func _setup() -> void:
-	Sound.play_music("hum")  # the interrogation room's lamp hum
+	Sound.play_music("room")  # back to the lamp's buzz after scene 4
+	suspicion = CAUGHT_COST if caught_earlier else 0
 	set_monitor(suspicion, true)
 	choose(on_picture("evidence", lines_for("Detective", [
 		"We searched your apartment. We found several interesting things.",
@@ -136,9 +143,10 @@ func _hold(seconds: float) -> void:
 ## the first (calm), third and fourth.
 func show_bag() -> void:
 	seen_bag = true
-	ask(on_picture("shirt", lines_for("Detective", [
-		"Your shirt. The blood is on the collar and on the right sleeve. Whose is it?",
-	])), [
+	ask(on_picture("shirt", [
+		{"who": "Detective", "text": "Your shirt. The blood is on the collar and on the right sleeve. Whose is it?",
+		 "sfx": "bag"},
+	]), [
 		# (changed) The script's reply also said "and you did say you were tired", which is
 		# only true for players who gave that answer in scene 3.
 		{"text": "I had a nosebleed. I haven't slept well.", "cost": 0,
@@ -198,7 +206,7 @@ func look_inside() -> void:
 	FaceData.start_window()
 	say(narrate(["Silence. Only the lamp hums."])
 		+ on_picture("box", [
-			{"who": "Detective", "text": "Look.", "hold": LOOK_SECONDS, "music": ""},
+			{"who": "Detective", "text": "Look.", "hold": LOOK_SECONDS, "music": "", "sfx": "box_open"},
 		])
 		+ narrate(["Inside is the head of the puppy. You know the colour of its fur."])
 		+ [{"who": "You", "text": "*No. Not him. He was warm this morning.*", "music": "heartbeat"}]
@@ -225,7 +233,7 @@ func scare() -> void:
 	await get_tree().create_timer(SCARE_SECONDS).timeout
 	bubble.visible = true
 	locked = false
-	Sound.play_music("hum")
+	Sound.play_music("room")
 	say(on_picture("after_scare", lines_for("Detective", [
 		"How do you like our surprise?",
 	]), true), tell_the_truth)
@@ -283,14 +291,15 @@ func good_ending() -> void:
 		"Go home. We will be watching. Every muscle.",
 	])
 		+ narrate(["He lets you go. It is not mercy. It is a leash."])
-		+ on_picture("home_door", narrate([
-			"The stairs are exactly as you left them. Your door is open a little.",
+		+ on_picture("home_door", [
+			{"text": "The stairs are exactly as you left them. Your door is open a little.", "music": ""},
+		] + narrate([
 			"The puppy waits in the doorway, careful and unsure.",
 			"He does not move. He looks at you the way you looked into the box. As if he is not sure it is really you.",
 		]), true)
 		+ on_picture("home_puppy", [
 			{"text": "Then his tail starts. The hero kneels. For the first time in a long time he does not hold his face.",
-			 "music": "music_box"},
+			 "music": "music_box", "sfx": "puppy_happy"},  # the puppy's tune from the opening
 			{"who": "You", "text": "I'm back. I'm here."},
 		])
 		+ narrate(["Somewhere in the corner of the room a small red light still blinks. You do not look at it."]),
@@ -302,10 +311,11 @@ func bad_ending() -> void:
 	say(lines_for("Detective", [
 		"You gave me everything I needed. The answers. The shirt. The face.",
 		"Concealment of a death. Unauthorized emotion. Keeping a living creature without permission.",
-		"Take him.",
-	])
+	]) + [
+		{"who": "Detective", "text": "Take him.", "sfx": "cell_door", "music": ""},
+	]
 		+ on_picture("bus", [
-			{"text": "A prison bus. You sit by the window. Your number is on your back: 7319.", "music": "drone"},
+			{"text": "A prison bus. You sit by the window. Your number is on your back: 7319.", "music": "bus"},
 		], true)
 		+ lines_for("You", [
 			"*They say I killed him.*",
@@ -319,9 +329,10 @@ func bad_ending() -> void:
 		+ narrate(["Before the bus left, a guard said one thing: the puppy is alive. He is still on the stairs of your building. Nobody has taken him."])
 		+ lines_for("You", ["*Alive.*"])
 		+ narrate(["His face stays still. Behind the glass, no one sees the one muscle that moves."])
-		+ on_picture("stairs_alone", narrate([
-			"Someone is still sitting in the doorway. His head is low. Every sound on the stairs makes his ears move.",
-		]), true)
+		+ on_picture("stairs_alone", [
+			{"text": "Someone is still sitting in the doorway. His head is low. Every sound on the stairs makes his ears move.",
+			 "music": "", "sfx": "puppy_cry"},
+		], true)
 		+ lines_for("You", ["I'm sorry I didn't come back, friend..."]),
 		the_end)
 
