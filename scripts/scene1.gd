@@ -4,7 +4,7 @@ const NEXT_SCENE := "res://scenes/scene2.tscn"
 
 
 func _setup() -> void:
-	Sound.play_music("hum")  # the interrogation room's lamp hum
+	Sound.play_music("room")  # the interrogation room: the lamp's buzz
 	# The player's own thoughts: box on the plain right wall, clear of the door and the lamp.
 	place_box(Vector2(768, 120))
 	set_queue(lines_for("You", [

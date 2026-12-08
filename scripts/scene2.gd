@@ -3,7 +3,7 @@ extends "res://scripts/dialogue_scene.gd"
 const NEXT_SCENE := "res://scenes/scene3.tscn"
 
 var intro := [
-	{"who": "You", "text": "*That guy looks dangerous.*"},
+	{"who": "You", "text": "*That guy looks dangerous.*", "sfx": "door"},  # he comes in
 	{"who": "Detective", "text": "So. You're the one they brought in."},
 ]
 
@@ -29,7 +29,7 @@ var in_intro := true
 
 
 func _setup() -> void:
-	Sound.play_music("hum")  # the interrogation room's lamp hum
+	Sound.play_music("room")  # the interrogation room: the lamp's buzz
 	# The detective stands in the doorway, centre-left; the box sits to his right.
 	place_box(Vector2(768, 150))
 	in_intro = true

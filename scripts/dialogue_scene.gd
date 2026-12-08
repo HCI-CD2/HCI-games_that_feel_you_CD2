@@ -44,6 +44,10 @@ const BG_FADE := 0.35
 var queue: Array = []   # list of {"who": String, "text": String}
 var step: int = 0
 var locked := false     # true at a dead end: nothing advances
+## True when the detective caught the player out in the first interrogation (scene 3).
+## The station (scene 5) reads it. "static" means one value shared by every scene, so it is
+## still there after the scene changes; an ordinary variable is lost with its scene.
+static var caught_earlier := false
 ## The plan keeps the suspicion score hidden from players. Debug builds show it for testing.
 var show_suspicion := OS.is_debug_build()
 var _monitor_wanted := false  # true once the scene has asked for the monitor

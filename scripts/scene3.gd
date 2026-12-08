@@ -1,5 +1,9 @@
 extends "res://scripts/dialogue_scene.gd"
 
+## With more suspicion than this, the detective has caught the player out. That costs a
+## point at the station (CAUGHT_COST in scene5.gd), so this interrogation counts toward the
+## ending. (The story script says the limit "stays 4". The game has always used 2, and the
+## writer left the number to us.)
 const SUSPICION_LIMIT := 2
 ## Every player goes on to scene 4, caught or not. (Until December, players who were
 ## not caught went back to scene 1: a placeholder until the story was finished.)
@@ -128,7 +132,8 @@ var questions := [
 
 
 func _setup() -> void:
-	Sound.play_music("hum")  # the interrogation room's lamp hum
+	caught_earlier = false  # a new interrogation: nobody is caught yet
+	Sound.play_music("room")  # the interrogation room: the lamp's buzz
 	# The detective sits centre-left; the box sits to his right, below the monitor
 	# at its tallest (condition C), so the layout is the same in all three conditions.
 	place_box(Vector2(700, 168))
@@ -238,6 +243,7 @@ func _on_face_changed() -> void:
 ## brought the hero to the station.)
 func start_caught() -> void:
 	phase = "caught"
+	caught_earlier = true  # remembered for the station
 	set_queue(lines_for("Detective", [
 		"Mm. Interesting.",
 		"We watch your face. It's all there.",

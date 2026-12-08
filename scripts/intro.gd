@@ -10,6 +10,8 @@ extends "res://scripts/dialogue_scene.gd"
 ##   "lines"  the lines. Plain text is the narrator. Text inside *stars* is the hero's
 ##            inner voice (shown in italics). A line said out loud is written as
 ##            {"name": "Neighbor", "text": "..."} and gets a name plate.
+##            A line written as {"text": "...", "sfx": "fall"} plays a sound with it, and
+##            "music" changes the background sound ("" for silence).
 
 const NEXT_SCENE := "res://scenes/scene1.tscn"
 const PICTURE := "res://backgrounds/intro/intro%02d.webp"
@@ -57,7 +59,7 @@ var before_choice := [
 		"*The cashier did not look at me. I did not look at her. It was easy, like always.*",
 	]},
 	{"bg": 8, "lines": [
-		"*I stood at the door. Something small was crying in the alley.*",
+		{"text": "*I stood at the door. Something small was crying in the alley.*", "sfx": "puppy_cry"},
 		"*It sounded like a voice. A voice that wasn't hiding anything.*",
 	]},
 	# Scene 5: the box
@@ -80,7 +82,7 @@ var choices := [
 # so the wording here is a placeholder for the story writer to replace.
 var walk_away_part := [
 	{"bg": 9, "lines": [
-		"*I took a few steps. He whimpered after me. I came back.*",
+		{"text": "*I took a few steps. He whimpered after me. I came back.*", "sfx": "puppy_cry"},
 	]},
 	{"bg": 10, "lines": []},
 ]
@@ -88,14 +90,17 @@ var walk_away_part := [
 # Both answers lead here.
 var after_choice := [
 	{"lines": [
-		"*Something in my chest started to beat. I did not remember the last time that happened.*",
+		{"text": "*Something in my chest started to beat. I did not remember the last time that happened.*",
+		 "music": "heartbeat"},
 	]},
 	{"bg": 11, "lines": [
 		"*I picked him up and carried him home in my hand.*",
 	]},
 	# Scene 6: home
 	{"bg": 12, "fade": true, "lines": [
-		"*I bought him some food on the way home. He ate it all, like it was the best meal in the world.*",
+		# The music box is the puppy's tune. It comes back in the good ending.
+		{"text": "*I bought him some food on the way home. He ate it all, like it was the best meal in the world.*",
+		 "music": "music_box"},
 		"*Look at him. So small, so cute. I caught myself smiling and quickly touched my face. No one was there to see it.*",
 	]},
 	{"bg": 13, "lines": [
@@ -107,13 +112,14 @@ var after_choice := [
 		"*Then he climbed onto the bed and curled up on my stomach. So small. So warm.*",
 		"*I did not move. I was afraid that if I breathed too hard, it would all disappear.*",
 		"*I have not felt this in years. It scares me a little, and I don't want it to stop. He is already so dear to me.*",
-		"*The neighbor knocked on my door today. He said the strange sounds from my apartment bother him.*",
+		{"text": "*The neighbor knocked on my door today. He said the strange sounds from my apartment bother him.*",
+		 "sfx": "knock", "music": ""},
 		"*I told him it was nothing. But what if he finds out?*",
 		"*I will not let anyone take him away.*",
 	]},
 	# Scene 7: the open door
 	{"bg": 15, "fade": true, "lines": [
-		"*Two days later the food ran out, and I had to go to the store.*",
+		{"text": "*Two days later the food ran out, and I had to go to the store.*", "music": "city"},
 		"*For the first time in years I was thinking about someone else, and I forgot to be careful. I did not close the door properly. I didn't even notice.*",
 	]},
 	{"bg": 16, "lines": [
@@ -121,7 +127,7 @@ var after_choice := [
 		"*But he was curious. He had never seen anything beyond these walls.*",
 	]},
 	{"bg": 17, "lines": [
-		{"name": "Neighbor", "text": "Hm. Small. Loud. Useless."},
+		{"name": "Neighbor", "text": "Hm. Small. Loud. Useless.", "music": "dread"},
 		{"name": "Neighbor", "text": "I don't have to hate you. You're just in my way."},
 	]},
 	# Scene 8: the stairs
@@ -135,17 +141,20 @@ var after_choice := [
 		{"name": "You", "text": "Let him go!"},
 	]},
 	{"bg": 19, "top": true, "lines": [
-		"*He let go of the puppy. Then he lost his balance and fell down the stairs.*",
+		{"text": "*He let go of the puppy. Then he lost his balance and fell down the stairs.*",
+		 "sfx": "fall", "music": ""},
 		{"name": "You", "text": "Hey... Hey, get up. Please."},
 		"*He did not move. His eyes were open, but there was nothing behind them.*",
 		{"name": "You", "text": "No, no, no. I didn't mean to. I only wanted him to let go!"},
-		"*My hands were shaking. Fear, guilt, horror. Everything I had hidden for years hit me at once.*",
+		{"text": "*My hands were shaking. Fear, guilt, horror. Everything I had hidden for years hit me at once.*",
+		 "music": "heartbeat"},
 		"*Then I felt something warm press against my leg. The puppy. Safe. Alive.*",
 		"*If they find out, they will take him from me. And me, too. So I made a choice.*",
 		"*I did not see anything. I do not know anything. That is what I will say.*",
 	]},
 	{"bg": 20, "lines": [
-		{"name": "Officer", "text": "A neighbor reported shouting on the stairs. Now there is a dead man down there. Do you know anything about it?"},
+		{"name": "Officer", "text": "A neighbor reported shouting on the stairs. Now there is a dead man down there. Do you know anything about it?",
+		 "music": "city"},
 		{"name": "You", "text": "A dead man? I... I just came back from the store. I had no idea."},
 		{"name": "Officer", "text": "You live right next to him. You heard nothing? Saw nothing?"},
 		{"name": "You", "text": "No. I was out. I only found the door open."},
@@ -160,7 +169,7 @@ var after_choice := [
 
 func _setup() -> void:
 	FaceData.camera_announced = false  # a new playthrough: the camera hasn't been mentioned yet
-	Sound.play_music("drone")  # low city drone for the opening
+	Sound.play_music("city")  # the cold, quiet city under the first part of the opening
 	get_viewport().size_changed.connect(_place_text_box)
 	set_queue(to_lines(before_choice))
 
